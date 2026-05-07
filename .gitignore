@@ -1,0 +1,22 @@
+# Only these top-level entries are part of this repo (ignore anything else at root).
+/*
+!.gitignore
+!docker-compose.yml
+!frontend/
+!backend/
+
+# Python
+*.pyc
+__pycache__/
+backend/.venv/
+backend/db.sqlite3
+backend/staticfiles/
+
+# Node / Next.js
+frontend/.next/
+frontend/node_modules/
+
+# Secrets & local env
+.env
+.env.local
+.DS_Store

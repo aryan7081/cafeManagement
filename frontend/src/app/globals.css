@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #fff8f0;
+  --foreground: #14110f;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+}
+
+.slider-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.slider-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
