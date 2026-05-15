@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useAppStore } from "@/providers/app-store";
-import { readTokens } from "@/lib/client-api";
+import { fetchProfile, readTokens } from "@/lib/client-api";
 import { AUTH_EVENT } from "@/lib/auth-events";
 import { useEffect, useState } from "react";
 
 export function TopBar({ siteName }: { siteName: string }) {
   const { orderMode, setOrderMode, cartCount } = useAppStore();
   const [loggedIn, setLoggedIn] = useState(false);
+  const [staff, setStaff] = useState(false);
 
   useEffect(() => {
     const sync = () => setLoggedIn(Boolean(readTokens()?.access));
@@ -21,6 +22,25 @@ export function TopBar({ siteName }: { siteName: string }) {
       window.removeEventListener(AUTH_EVENT, sync);
     };
   }, []);
+
+  useEffect(() => {
+    if (!loggedIn) {
+      setStaff(false);
+      return;
+    }
+    let cancelled = false;
+    void fetchProfile()
+      .then((p) => {
+        if (!cancelled)
+          setStaff(Boolean(p.is_staff || p.is_superuser));
+      })
+      .catch(() => {
+        if (!cancelled) setStaff(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loggedIn]);
 
   return (
     <header className="sticky top-0 z-40 border-b border-stone-200/80 bg-paper/90 backdrop-blur-md">
@@ -69,6 +89,14 @@ export function TopBar({ siteName }: { siteName: string }) {
           >
             Deals
           </Link>
+          {staff ? (
+            <Link
+              href="/admin/analytics"
+              className="hidden md:inline text-violet-700 hover:text-violet-900 font-semibold"
+            >
+              Analytics
+            </Link>
+          ) : null}
           <Link
             href={loggedIn ? "/account" : "/login"}
             className="text-stone-600 hover:text-brand"

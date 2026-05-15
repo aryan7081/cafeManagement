@@ -70,6 +70,8 @@ export type SiteSettings = {
   support_phone: string;
   hero_delivery_days: string;
   disclaimer_images: string;
+  /** Google Business / Maps share or profile URL for customers. */
+  google_listing_url?: string;
 };
 
 export type CartLine = {
@@ -123,4 +125,124 @@ export type SavedAddress = {
 export type AuthTokens = {
   access: string;
   refresh: string;
+};
+
+export type AccountProfile = {
+  email: string;
+  full_name: string;
+  first_name: string;
+  last_name: string;
+  loyalty_points: number;
+  phone: string;
+  is_staff?: boolean;
+  is_superuser?: boolean;
+};
+
+export type AdminAnalyticsSummary = {
+  from: string;
+  to: string;
+  orders_total: number;
+  orders_active: number;
+  orders_cancelled: number;
+  orders_waiting_payment: number;
+  revenue_paise: number;
+  revenue_inr: string;
+  online_paid_paise: number;
+  online_paid_inr: string;
+  avg_order_value_paise: number;
+  avg_order_value_inr: string;
+  unique_customers_with_account: number;
+  by_mode: Record<string, number>;
+  by_payment_method: Record<string, number>;
+  by_status: Record<string, number>;
+  by_payment_status: Record<string, number>;
+};
+
+export type AdminTimeseriesPoint = {
+  date: string;
+  orders: number;
+  revenue_paise: number;
+  revenue_inr: string;
+};
+
+export type AdminTopItem = {
+  name: string;
+  units_sold: number;
+  revenue_paise: number;
+  revenue_inr: string;
+  orders_count: number;
+};
+
+export type AdminTopCustomer = {
+  user_id: number;
+  email: string;
+  name: string;
+  orders: number;
+  spent_paise: number;
+  spent_inr: string;
+};
+
+export type AdminOrderRow = Order & {
+  updated_at: string;
+  guest_email: string;
+  guest_phone: string;
+  store_name: string;
+  user_email: string;
+  user_display_name: string;
+  payment_collect?:
+    | "paid_online"
+    | "at_pickup"
+    | "online_pending"
+    | "online_failed"
+    | "other";
+  payment_label?: string;
+  payment_detail?: string;
+  is_paid_online?: boolean;
+};
+
+export type AdminOrdersPage = {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: AdminOrderRow[];
+};
+
+export type AdminQueueLine = {
+  name_snapshot: string;
+  quantity: number;
+};
+
+export type AdminQueueOrder = {
+  id: number;
+  queue_position: number;
+  created_at: string;
+  minutes_waiting: number;
+  status: string;
+  mode: OrderMode;
+  payment_method: PaymentMethod;
+  payment_status: PaymentStatus;
+  payment_collect:
+    | "paid_online"
+    | "at_pickup"
+    | "online_pending"
+    | "online_failed"
+    | "other";
+  payment_label: string;
+  payment_detail: string;
+  is_paid_online: boolean;
+  customer_name: string;
+  customer_email: string;
+  guest_phone: string;
+  store_name: string;
+  delivery_summary: string;
+  total_paise: number;
+  total_inr: string;
+  lines: AdminQueueLine[];
+};
+
+export type AdminQueueResponse = {
+  generated_at: string;
+  prepare_now: AdminQueueOrder[];
+  payment_hold: AdminQueueOrder[];
+  counts: { prepare_now: number; payment_hold: number };
 };

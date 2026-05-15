@@ -5,6 +5,7 @@ import { AUTH_EVENT } from "@/lib/auth-events";
 import {
   placeOrder,
   readTokens,
+  fetchSiteSettings,
   verifyRazorpayPayment,
 } from "@/lib/client-api";
 import {
@@ -13,6 +14,7 @@ import {
 } from "@/lib/razorpay-checkout";
 import type { PaymentMethod, RazorpayCheckout } from "@/lib/types";
 import Link from "next/link";
+import { SITE_SETTINGS_FALLBACK } from "@/lib/site-settings-fallback";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 function formatInr(paise: number) {
@@ -31,8 +33,13 @@ export default function CartPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [doneId, setDoneId] = useState<number | null>(null);
+  const [siteBrand, setSiteBrand] = useState(SITE_SETTINGS_FALLBACK.site_name);
   const [loggedIn, setLoggedIn] = useState(false);
   const [payMethod, setPayMethod] = useState<PaymentMethod>("pay_at_store");
+
+  useEffect(() => {
+    void fetchSiteSettings().then((s) => setSiteBrand(s.site_name));
+  }, []);
 
   useEffect(() => {
     const sync = () => setLoggedIn(Boolean(readTokens()?.access));
@@ -75,7 +82,7 @@ export default function CartPage() {
       openRazorpayCheckout({
         checkout,
         orderNumericId,
-        storeName: "Richie's Rich Pizza",
+        storeName: siteBrand,
         onSuccess: (payload) =>
           finalizeOnlinePayment(orderNumericId, payload),
         onFailure: (msg) => {
@@ -92,7 +99,7 @@ export default function CartPage() {
         onModalOpen: () => setBusy(false),
       });
     },
-    [finalizeOnlinePayment],
+    [finalizeOnlinePayment, siteBrand],
   );
 
   async function checkout() {
@@ -326,7 +333,7 @@ export default function CartPage() {
                   Sign in
                 </Link>
                 <Link
-                  href="/register?next=/cart"
+                  href="/login?next=/cart"
                   className="inline-flex rounded-full border border-amber-800/30 px-4 py-2 text-xs font-semibold text-amber-950"
                 >
                   Create account

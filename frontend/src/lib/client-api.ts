@@ -1,13 +1,22 @@
 import type {
+  AdminAnalyticsSummary,
+  AdminOrdersPage,
+  AdminQueueResponse,
+  AdminTimeseriesPoint,
+  AdminTopCustomer,
+  AdminTopItem,
   AuthTokens,
   CartLine,
   Order,
   OrderMode,
-  PlaceOrderResponse,
+  AccountProfile,
   PaymentMethod,
+  PlaceOrderResponse,
   SavedAddress,
+  SiteSettings,
 } from "@/lib/types";
 import { getPublicApiBase } from "@/lib/config";
+import { SITE_SETTINGS_FALLBACK } from "@/lib/site-settings-fallback";
 
 const TOKEN_KEY = "cafecms_tokens";
 
@@ -108,40 +117,19 @@ export function writeOrderMode(mode: OrderMode) {
   localStorage.setItem(MODE_KEY, mode);
 }
 
-export type AccountProfile = {
-  email: string;
-  full_name: string;
-  first_name: string;
-  last_name: string;
-  loyalty_points: number;
-  phone: string;
-};
-
-export async function loginRequest(email: string, password: string) {
-  return clientApiFetch<AuthTokens>("/auth/token/", {
-    method: "POST",
-    json: { email: email.trim().toLowerCase(), password },
-  });
+export async function fetchSiteSettings(): Promise<SiteSettings> {
+  try {
+    return await clientApiFetch<SiteSettings>("/settings/");
+  } catch {
+    return SITE_SETTINGS_FALLBACK;
+  }
 }
 
-export async function registerRequest(payload: {
-  email: string;
-  password: string;
-  full_name: string;
-}) {
-  return clientApiFetch<{
-    id: number;
-    email: string;
-    first_name: string;
-    last_name: string;
-    full_name: string;
-  }>("/auth/register/", {
+/** Exchange Google GIS credential JWT for API JWT access + refresh tokens. */
+export async function googleAuthRequest(idToken: string) {
+  return clientApiFetch<AuthTokens>("/auth/google/", {
     method: "POST",
-    json: {
-      email: payload.email.trim().toLowerCase(),
-      password: payload.password,
-      full_name: payload.full_name.trim(),
-    },
+    json: { id_token: idToken.trim() },
   });
 }
 
@@ -215,5 +203,70 @@ export async function createRazorpayPaymentSession(orderId: number) {
   return clientApiFetch<PlaceOrderResponse>(
     `/orders/${orderId}/payments/razorpay/session/`,
     { method: "POST", auth: true },
+  );
+}
+
+function adminQuery(
+  from: string,
+  to: string,
+  extra: Record<string, string> = {},
+) {
+  return new URLSearchParams({ from, to, ...extra }).toString();
+}
+
+export async function fetchAdminOrderQueue(storeId?: number | null) {
+  const path =
+    storeId != null && storeId > 0
+      ? `/admin/analytics/queue/?store_id=${encodeURIComponent(String(storeId))}`
+      : `/admin/analytics/queue/`;
+  return clientApiFetch<AdminQueueResponse>(path, { auth: true });
+}
+
+export async function fetchAdminAnalyticsSummary(from: string, to: string) {
+  return clientApiFetch<AdminAnalyticsSummary>(
+    `/admin/analytics/summary/?${adminQuery(from, to)}`,
+    { auth: true },
+  );
+}
+
+export async function fetchAdminTimeseries(from: string, to: string) {
+  return clientApiFetch<{
+    date_range: { from: string; to: string };
+    series: AdminTimeseriesPoint[];
+  }>(`/admin/analytics/timeseries/?${adminQuery(from, to)}`, { auth: true });
+}
+
+export async function fetchAdminTopItems(from: string, to: string, limit = 12) {
+  return clientApiFetch<{ items: AdminTopItem[] }>(
+    `/admin/analytics/top-items/?${adminQuery(from, to, { limit: String(limit) })}`,
+    { auth: true },
+  );
+}
+
+export async function fetchAdminTopCustomers(
+  from: string,
+  to: string,
+  limit = 15,
+) {
+  return clientApiFetch<{ customers: AdminTopCustomer[] }>(
+    `/admin/analytics/customers/?${adminQuery(from, to, { limit: String(limit) })}`,
+    { auth: true },
+  );
+}
+
+export async function fetchAdminOrdersPage(
+  from: string,
+  to: string,
+  page: number,
+  opts?: { status?: string; mode?: string; q?: string; page_size?: number },
+) {
+  const extra: Record<string, string> = { page: String(page) };
+  if (opts?.status) extra.status = opts.status;
+  if (opts?.mode) extra.mode = opts.mode;
+  if (opts?.q?.trim()) extra.q = opts.q.trim();
+  if (opts?.page_size) extra.page_size = String(opts.page_size);
+  return clientApiFetch<AdminOrdersPage>(
+    `/admin/analytics/orders/?${adminQuery(from, to, extra)}`,
+    { auth: true },
   );
 }

@@ -217,6 +217,10 @@ class SiteSettings(models.Model):
         blank=True,
         default="Images are illustrative and for representation only.",
     )
+    google_listing_url = models.URLField(
+        blank=True,
+        help_text="Google Business Profile or Maps share link (Reviews, directions).",
+    )
 
     class Meta:
         verbose_name_plural = "site settings"

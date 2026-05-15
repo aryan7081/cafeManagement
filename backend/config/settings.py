@@ -122,6 +122,22 @@ CSRF_TRUSTED_ORIGINS = [
     if o.strip()
 ]
 
+def _normalize_google_client_id_fragment(raw: str) -> str:
+    s = raw.strip()
+    if ".apps.googleusercontent.com" in s and "=" in s:
+        s = s[s.rfind("=") + 1 :].strip()
+    return s
+
+
+# Google Sign-In: OAuth 2.0 Web client ID from Google Cloud Console.
+# Use the same value as NEXT_PUBLIC_GOOGLE_CLIENT_ID on the frontend.
+# Multiple client IDs (e.g. Web + Android): comma-separated; token must match one.
+GOOGLE_OAUTH_CLIENT_IDS = [
+    _normalize_google_client_id_fragment(x)
+    for x in os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").split(",")
+    if _normalize_google_client_id_fragment(x)
+]
+
 # Razorpay (INR online payments). Key ID is safe to expose on the frontend.
 RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID", "").strip()
 RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET", "").strip()

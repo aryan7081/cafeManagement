@@ -3,16 +3,23 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from .admin_analytics_views import (
+    AdminAnalyticsCustomersView,
+    AdminAnalyticsOrdersListView,
+    AdminAnalyticsSummaryView,
+    AdminAnalyticsTimeseriesView,
+    AdminAnalyticsTopItemsView,
+    AdminOrderQueueView,
+)
 from .views import (
     AccountDetailView,
     CategoryListView,
     DealListView,
-    EmailTokenObtainPairView,
+    GoogleAuthView,
     OrderCreateView,
     OrderHistoryView,
     RazorpayPaymentSessionView,
     RazorpayPaymentVerifyView,
-    RegisterView,
     SavedAddressViewSet,
     SiteSettingsView,
     StoreListView,
@@ -40,9 +47,14 @@ urlpatterns = [
     ),
     path("orders/history/", OrderHistoryView.as_view()),
     path("payments/razorpay/webhook/", razorpay_webhook),
-    path("auth/register/", RegisterView.as_view()),
-    path("auth/token/", EmailTokenObtainPairView.as_view()),
+    path("auth/google/", GoogleAuthView.as_view()),
     path("auth/token/refresh/", TokenRefreshView.as_view()),
     path("account/me/", AccountDetailView.as_view()),
+    path("admin/analytics/queue/", AdminOrderQueueView.as_view()),
+    path("admin/analytics/summary/", AdminAnalyticsSummaryView.as_view()),
+    path("admin/analytics/timeseries/", AdminAnalyticsTimeseriesView.as_view()),
+    path("admin/analytics/top-items/", AdminAnalyticsTopItemsView.as_view()),
+    path("admin/analytics/customers/", AdminAnalyticsCustomersView.as_view()),
+    path("admin/analytics/orders/", AdminAnalyticsOrdersListView.as_view()),
     path("", include(router.urls)),
 ]

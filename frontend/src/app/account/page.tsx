@@ -9,6 +9,7 @@ import {
   fetchAddresses,
   fetchOrderHistory,
   fetchProfile,
+  fetchSiteSettings,
   readTokens,
   updateProfile,
   verifyRazorpayPayment,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/razorpay-checkout";
 import type { Order, SavedAddress } from "@/lib/types";
 import { notifyAuthChanged } from "@/lib/auth-events";
+import { SITE_SETTINGS_FALLBACK } from "@/lib/site-settings-fallback";
 
 type Tab = "hub" | "orders" | "addresses";
 
@@ -44,6 +46,7 @@ export default function AccountPage() {
     pincode: "",
     is_default: true,
   });
+  const [siteBrand, setSiteBrand] = useState(SITE_SETTINGS_FALLBACK.site_name);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -53,12 +56,14 @@ export default function AccountPage() {
     }
     (async () => {
       try {
-        const [p, o, a] = await Promise.all([
+        const [p, o, a, settings] = await Promise.all([
           fetchProfile(),
           fetchOrderHistory(),
           fetchAddresses(),
+          fetchSiteSettings(),
         ]);
         setProfile(p);
+        setSiteBrand(settings.site_name);
         setPhoneDraft(p.phone ?? "");
         setFirstNameDraft(p.first_name ?? "");
         setLastNameDraft(p.last_name ?? "");
@@ -98,7 +103,7 @@ export default function AccountPage() {
       openRazorpayCheckout({
         checkout: session.razorpay,
         orderNumericId: orderId,
-        storeName: "Richie's Rich Pizza",
+        storeName: siteBrand,
         onSuccess: async (payload) => {
           try {
             await verifyRazorpayPayment(orderId, payload);
@@ -263,6 +268,23 @@ export default function AccountPage() {
               </button>
             </div>
             <div className="grid sm:grid-cols-2 gap-3">
+              {profile?.is_staff || profile?.is_superuser ? (
+                <Link
+                  href="/admin/analytics"
+                  className="sm:col-span-2 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-white p-5 hover:border-violet-300 hover:shadow-md transition flex flex-col gap-1"
+                >
+                  <p className="font-display text-xl text-violet-950">
+                    Store analytics
+                  </p>
+                  <p className="text-sm text-violet-800/90">
+                    Revenue trends, top items, customers, and every order in one
+                    workspace.
+                  </p>
+                  <span className="text-xs font-bold uppercase tracking-wider text-violet-600 mt-1">
+                    Open dashboard →
+                  </span>
+                </Link>
+              ) : null}
               <Link
                 href="/support"
                 className="rounded-2xl border border-stone-200 bg-white p-4 hover:border-brand/40 transition"
@@ -276,7 +298,7 @@ export default function AccountPage() {
                 href="/stores"
                 className="rounded-2xl border border-stone-200 bg-white p-4 hover:border-brand/40 transition"
               >
-                <p className="font-semibold">Our cafe</p>
+                <p className="font-semibold">Visit us</p>
                 <p className="text-xs text-stone-500 mt-1">
                   Hours, directions, contact
                 </p>

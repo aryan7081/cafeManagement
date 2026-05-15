@@ -4,7 +4,6 @@ from decimal import Decimal
 from typing import Optional
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
 from .models import (
@@ -18,6 +17,7 @@ from .models import (
     Store,
     UserProfile,
 )
+from .order_payment_display import order_payment_staff_summary
 
 User = get_user_model()
 
@@ -175,6 +175,7 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
             "support_phone",
             "hero_delivery_days",
             "disclaimer_images",
+            "google_listing_url",
         )
 
 
@@ -228,54 +229,64 @@ class OrderSerializer(serializers.ModelSerializer):
         )
 
 
+class AdminOrderRowSerializer(serializers.ModelSerializer):
+    """Staff dashboard: order row with customer resolution (registered vs guest)."""
+
+    lines = OrderLineOutputSerializer(many=True, read_only=True)
+    user_email = serializers.SerializerMethodField()
+    user_display_name = serializers.SerializerMethodField()
+    store_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Order
+        fields = (
+            "id",
+            "created_at",
+            "updated_at",
+            "mode",
+            "status",
+            "payment_method",
+            "payment_status",
+            "subtotal_paise",
+            "tax_paise",
+            "total_paise",
+            "guest_email",
+            "guest_phone",
+            "delivery_address_snapshot",
+            "store",
+            "store_name",
+            "user_email",
+            "user_display_name",
+            "lines",
+        )
+
+    def get_user_email(self, obj):
+        if obj.user_id:
+            return obj.user.email or ""
+        return (obj.guest_email or "").strip()
+
+    def get_user_display_name(self, obj):
+        if obj.user_id:
+            u = obj.user
+            name = f"{u.first_name or ''} {u.last_name or ''}".strip()
+            return name or "Customer"
+        if (obj.guest_email or obj.guest_phone):
+            return "Guest checkout"
+        return "—"
+
+    def get_store_name(self, obj):
+        return obj.store.name if obj.store_id else ""
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data.update(order_payment_staff_summary(instance))
+        return data
+
+
 class RazorpayVerifySerializer(serializers.Serializer):
     razorpay_order_id = serializers.CharField(max_length=64)
     razorpay_payment_id = serializers.CharField(max_length=64)
     razorpay_signature = serializers.CharField(max_length=256)
-
-
-class RegisterSerializer(serializers.Serializer):
-    """Sign up with email, password, and full display name."""
-
-    email = serializers.EmailField()
-    password = serializers.CharField(write_only=True, min_length=8)
-    full_name = serializers.CharField(max_length=200, trim_whitespace=True)
-
-    def validate_email(self, value):
-        e = value.strip().lower()
-        if User.objects.filter(email__iexact=e).exists():
-            raise serializers.ValidationError(
-                "An account with this email already exists."
-            )
-        return e
-
-    def validate_password(self, value):
-        validate_password(value)
-        return value
-
-    def validate_full_name(self, value):
-        name = value.strip()
-        if len(name) < 2:
-            raise serializers.ValidationError("Please enter your full name.")
-        return name
-
-    def create(self, validated_data):
-        email = validated_data["email"]
-        password = validated_data["password"]
-        full_name = validated_data["full_name"].strip()
-        parts = full_name.split(None, 1)
-        first_name = parts[0][:150]
-        last_name = (parts[1] if len(parts) > 1 else "")[:150]
-        username = _username_from_email(email)
-        user = User.objects.create_user(
-            username=username,
-            email=email,
-            password=password,
-            first_name=first_name,
-            last_name=last_name,
-        )
-        UserProfile.objects.create(user=user)
-        return user
 
 
 class AccountSerializer(serializers.ModelSerializer):
@@ -301,6 +312,8 @@ class AccountSerializer(serializers.ModelSerializer):
                 "last_name": "",
                 "loyalty_points": None,
                 "phone": "",
+                "is_staff": False,
+                "is_superuser": False,
             }
         u = instance.user
         return {
@@ -310,6 +323,8 @@ class AccountSerializer(serializers.ModelSerializer):
             "last_name": u.last_name or "",
             "loyalty_points": instance.loyalty_points,
             "phone": instance.phone or "",
+            "is_staff": bool(u.is_staff),
+            "is_superuser": bool(u.is_superuser),
         }
 
     def update(self, instance, validated_data):
@@ -325,25 +340,3 @@ class AccountSerializer(serializers.ModelSerializer):
             user.save(update_fields=["first_name", "last_name"])
         return instance
 
-
-class EmailTokenObtainPairSerializer(serializers.Serializer):
-    email = serializers.EmailField(write_only=True)
-    password = serializers.CharField(write_only=True, trim_whitespace=False)
-
-    def validate(self, attrs):
-        from rest_framework_simplejwt.tokens import RefreshToken
-
-        email = attrs["email"].strip().lower()
-        password = attrs["password"]
-        user = User.objects.filter(email__iexact=email).first()
-        if user is None or not user.check_password(password):
-            raise serializers.ValidationError(
-                {"detail": "Invalid email or password."}
-            )
-        if not user.is_active:
-            raise serializers.ValidationError({"detail": "Account is disabled."})
-        refresh = RefreshToken.for_user(user)
-        return {
-            "refresh": str(refresh),
-            "access": str(refresh.access_token),
-        }

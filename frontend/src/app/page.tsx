@@ -1,24 +1,16 @@
 import Link from "next/link";
 import { apiFetch } from "@/lib/config";
+import { SITE_SETTINGS_FALLBACK } from "@/lib/site-settings-fallback";
 import type { Category, SiteSettings } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 const shortcuts = [
-  { href: "/stores", title: "Our cafe", subtitle: "Hours, address & directions" },
+  { href: "/stores", title: "Visit us", subtitle: "Hours, address & directions" },
   { href: "/deals", title: "Deals", subtitle: "Bundles priced for sharing" },
   { href: "/menu", title: "Order food", subtitle: "Browse the full menu" },
   { href: "/account", title: "Account", subtitle: "Rewards & saved details" },
 ];
-
-const FALLBACK_SETTINGS: SiteSettings = {
-  site_name: "Richie's Rich Pizza",
-  tagline: "Pizza, pasta & more — delivery and takeaway.",
-  support_email: "",
-  support_phone: "",
-  hero_delivery_days: "Order online",
-  disclaimer_images: "",
-};
 
 async function safeApiFetch<T>(
   path: string,
@@ -37,7 +29,9 @@ async function load() {
     safeApiFetch<Category[]>("/categories/", 60),
   ]);
   return {
-    settings: settingsRaw ?? FALLBACK_SETTINGS,
+    settings: settingsRaw
+      ? { ...SITE_SETTINGS_FALLBACK, ...settingsRaw }
+      : SITE_SETTINGS_FALLBACK,
     categories: categoriesRaw ?? [],
     dataPartial: !settingsRaw || !categoriesRaw,
   };

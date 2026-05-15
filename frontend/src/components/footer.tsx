@@ -5,11 +5,13 @@ export function Footer({
   disclaimer,
   supportEmail,
   supportPhone,
+  googleListingUrl,
 }: {
   siteName: string;
   disclaimer: string;
   supportEmail: string;
   supportPhone: string;
+  googleListingUrl?: string;
 }) {
   return (
     <footer className="border-t border-stone-200 bg-stone-50">
@@ -33,9 +35,21 @@ export function Footer({
             </li>
             <li>
               <Link href="/stores" className="hover:text-brand">
-                Our cafe
+                Visit us
               </Link>
             </li>
+            {googleListingUrl ? (
+              <li>
+                <a
+                  href={googleListingUrl}
+                  className="hover:text-brand"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Google listing
+                </a>
+              </li>
+            ) : null}
           </ul>
         </div>
         <div>

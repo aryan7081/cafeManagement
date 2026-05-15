@@ -2,15 +2,34 @@
 
 import type { Store } from "@/lib/types";
 
-export function StoresExplorer({ initialStores }: { initialStores: Store[] }) {
+export function StoresExplorer({
+  initialStores,
+  siteName,
+  googleListingUrl,
+}: {
+  initialStores: Store[];
+  siteName: string;
+  googleListingUrl?: string;
+}) {
   return (
     <div className="py-8 space-y-6">
       <header>
-        <h1 className="font-display text-4xl text-ink mb-2">Our cafe</h1>
+        <h1 className="font-display text-4xl text-ink mb-2">Visit {siteName}</h1>
         <p className="text-stone-600">
-          Visit us or order for delivery — we currently serve from this
-          location.
+          Visit us or order for delivery — we currently serve from this location.
         </p>
+        {googleListingUrl ? (
+          <p className="mt-3">
+            <a
+              href={googleListingUrl}
+              className="text-sm font-semibold text-brand hover:underline"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open our Google listing (reviews &amp; directions)
+            </a>
+          </p>
+        ) : null}
       </header>
       <ul className="grid gap-4 md:grid-cols-2">
         {initialStores.map((s) => (
@@ -51,8 +70,18 @@ export function StoresExplorer({ initialStores }: { initialStores: Store[] }) {
               target="_blank"
               rel="noreferrer"
             >
-              Open in Maps
+              Open in Google Maps
             </a>
+            {googleListingUrl ? (
+              <a
+                className="text-xs text-stone-500 mt-1 block"
+                href={googleListingUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Business profile on Google
+              </a>
+            ) : null}
           </li>
         ))}
       </ul>

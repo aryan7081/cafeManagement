@@ -1,5 +1,6 @@
 import type { SiteSettings } from "@/lib/types";
 import { apiFetch } from "@/lib/config";
+import { SITE_SETTINGS_FALLBACK } from "@/lib/site-settings-fallback";
 import type { Metadata } from "next";
 import { Inter, Bebas_Neue } from "next/font/google";
 import "./globals.css";
@@ -19,9 +20,10 @@ const display = Bebas_Neue({
 
 export async function generateMetadata(): Promise<Metadata> {
   try {
-    const settings = await apiFetch<SiteSettings>("/settings/", {
+    const raw = await apiFetch<SiteSettings>("/settings/", {
       revalidate: 300,
     });
+    const settings = { ...SITE_SETTINGS_FALLBACK, ...raw };
     return {
       title: {
         default: `${settings.site_name} | Order online`,
@@ -31,8 +33,10 @@ export async function generateMetadata(): Promise<Metadata> {
     };
   } catch {
     return {
-      title: "Richie's Rich Pizza | Order online",
-      description: "Pizza, pasta & more — delivery and takeaway.",
+      title: `${SITE_SETTINGS_FALLBACK.site_name} | Order online`,
+      description:
+        SITE_SETTINGS_FALLBACK.tagline ||
+        "Order food for delivery or takeaway.",
     };
   }
 }

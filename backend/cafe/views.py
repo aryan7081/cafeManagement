@@ -13,8 +13,8 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.views import TokenObtainPairView
 
+from .google_auth import GoogleAuthError, user_from_google_claims, verify_google_id_token
 from .loyalty import award_loyalty_if_needed
 from .models import Category
 from .models import Deal, MenuItem, Order, OrderLine, SavedAddress, SiteSettings, Store
@@ -24,11 +24,9 @@ from .serializers import (
     AccountSerializer,
     CategorySerializer,
     DealSerializer,
-    EmailTokenObtainPairSerializer,
     OrderCreateSerializer,
     OrderSerializer,
     RazorpayVerifySerializer,
-    RegisterSerializer,
     SavedAddressSerializer,
     SiteSettingsSerializer,
     StoreSerializer,
@@ -201,27 +199,45 @@ class StoreListView(generics.ListAPIView):
         return qs
 
 
-class RegisterView(APIView):
+class GoogleAuthView(APIView):
+    """
+    Exchange a Google Identity Services `credential` JWT for API JWTs.
+    Request body: {"id_token": "<credential>"}
+    """
+
     permission_classes = (AllowAny,)
 
     def post(self, request):
-        ser = RegisterSerializer(data=request.data)
-        ser.is_valid(raise_exception=True)
-        user = ser.save()
+        from rest_framework_simplejwt.tokens import RefreshToken
+
+        raw = (request.data.get("id_token") or "").strip()
+        if not raw:
+            return Response(
+                {"detail": "id_token is required.", "code": "missing_token"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            claims = verify_google_id_token(raw)
+        except GoogleAuthError as e:
+            st = (
+                status.HTTP_503_SERVICE_UNAVAILABLE
+                if e.code == "not_configured"
+                else status.HTTP_401_UNAUTHORIZED
+            )
+            return Response({"detail": e.message, "code": e.code}, status=st)
+        user = user_from_google_claims(claims)
+        if not user.is_active:
+            return Response(
+                {"detail": "Account is disabled.", "code": "disabled"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        refresh = RefreshToken.for_user(user)
         return Response(
             {
-                "id": user.id,
-                "email": user.email,
-                "first_name": user.first_name,
-                "last_name": user.last_name,
-                "full_name": f"{user.first_name} {user.last_name}".strip(),
-            },
-            status=status.HTTP_201_CREATED,
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+            }
         )
-
-
-class EmailTokenObtainPairView(TokenObtainPairView):
-    serializer_class = EmailTokenObtainPairSerializer
 
 
 class OrderCreateView(APIView):

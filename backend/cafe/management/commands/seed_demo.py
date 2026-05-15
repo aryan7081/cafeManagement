@@ -19,7 +19,8 @@ DRINK_IMG = "https://images.unsplash.com/photo-1546171753-97d7676e4602?w=800&q=8
 DESSERT_IMG = "https://images.unsplash.com/photo-1606313564200-e75d5e304436?w=800&q=80"
 DEAL_IMG = "https://images.unsplash.com/photo-1594179032484-9b3fb7c1c224?w=800&q=80"
 
-# From listing: Richie's Rich Pizza, Najafgarh (Google Maps pin).
+# Google Business share (reviews / directions); also on SiteSettings.google_listing_url.
+# Store pin: Miorha Cafe — Najafgarh (Google Maps).
 STORE_LAT = "28.6084473"
 STORE_LNG = "76.9769392"
 STORE_ADDRESS = (
@@ -30,7 +31,7 @@ STORE_ADDRESS = (
 
 class Command(BaseCommand):
     help = (
-        "Load Richie's Rich Pizza catalog (illustrative menu — edit in admin to "
+        "Load Miorha Cafe catalog (illustrative menu — edit in admin to "
         "match your printed/QR menu exactly)."
     )
 
@@ -44,20 +45,24 @@ class Command(BaseCommand):
         SiteSettings.objects.update_or_create(
             pk=1,
             defaults={
-                "site_name": "Richie's Rich Pizza",
-                "tagline": "Wood-fired taste. Loads of cheese. Najafgarh's pizza fix.",
-                "support_email": "orders@richiesrichpizza.example",
+                "site_name": "Miorha Cafe",
+                "tagline": (
+                    "Coffee, warm plates & pizza favourites — "
+                    "order 7 days a week in Najafgarh."
+                ),
+                "support_email": "orders@miorhacafe.example",
                 "support_phone": "+91 11 0000 0000",
                 "hero_delivery_days": "Open 11 AM – midnight · Order 7 days a week",
                 "disclaimer_images": (
                     "Disclaimer: Images are illustrative. Prices and availability "
                     "may change — confirm at checkout or in store."
                 ),
+                "google_listing_url": "https://share.google/ylNvCM8agwHEFgN02",
             },
         )
 
         Store.objects.update_or_create(
-            name="Richie's Rich Pizza — Najafgarh",
+            name="Miorha Cafe — Najafgarh",
             defaults={
                 "city": "New Delhi",
                 "address": STORE_ADDRESS,
@@ -134,7 +139,7 @@ class Command(BaseCommand):
             (nv, "peri-peri-chicken", "Peri peri chicken", "Peri sauce, grilled chicken strips, cheese.", 29900, False),
             (nv, "meat-feast", "Meat feast", "Chicken salami-style, chicken keema-style crumble, cheese.", 32900, False),
             (nv, "hot-chicken-pepper", "Hot chicken & pepper", "Fiery sauce, chicken tikka, bell pepper.", 28900, False),
-            (ch, "richies-special-chicken", "Richie's special (non-veg)", "House blend: tikka, BBQ notes, secret spice mix.", 34900, False),
+            (ch, "miorha-special-chicken", "Miorha special (non-veg)", "House blend: tikka, BBQ notes, secret spice mix.", 34900, False),
             (ch, "ultimate-veg-overload", "Ultimate veg overload", "Paneer + veggies + extra cheese + herbs.", 31900, True),
             (ch, "double-cheese-chicken", "Double cheese chicken", "Loaded mozzarella, grilled chicken, oregano.", 33900, False),
             (sd, "garlic-bread", "Classic garlic bread", "Butter, garlic, parsley — baked fresh.", 9900, True),
@@ -248,7 +253,7 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                "Loaded Richie's Rich Pizza menu seed. "
+                "Loaded Miorha Cafe menu seed. "
                 "Sync item names/prices with your real menu in /admin/."
             )
         )
